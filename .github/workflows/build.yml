@@ -1,0 +1,40 @@
+name: Build dylib
+
+on:
+  workflow_dispatch:
+    push:
+        paths:
+              - "src/**"
+                    - ".github/workflows/build.yml"
+
+                    permissions:
+                      contents: write
+
+                      jobs:
+                        build:
+                            runs-on: macos-15
+                                steps:
+                                  - uses: actions/checkout@v4
+                                          - name: Compile PDDLiquidGlass.dylib (arm64)
+                                            run: |
+                                              SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+                                                        clang -dynamiclib -arch arm64 \
+                                                          -isysroot "$SDK" \
+                                                          -miphoneos-version-min=16.0 \
+                                                          -fobjc-arc -O2 -Wall \
+                                                          -install_name @executable_path/Frameworks/PDDLiquidGlass.dylib \
+                                                          -framework Foundation -framework UIKit -framework CoreGraphics -framework QuartzCore \
+                                                          -o PDDLiquidGlass.dylib \
+                                                          src/PDDLiquidGlass.m
+                                                        file PDDLiquidGlass.dylib
+                                                        otool -L PDDLiquidGlass.dylib
+                                                    - uses: actions/upload-artifact@v4
+                                                      with:
+                                                        name: PDDLiquidGlass-dylib
+                                                        path: PDDLiquidGlass.dylib
+                                                    - name: Publish Release
+                                                      env:
+                                                        GH_TOKEN: ${{ github.token }}
+                                                      run: |
+                                                        TAG="v0.1.0"
+                                                        gh release create "$TAG" PDDLiquidGlass.dylib --title "PDDLiquidGlass $TAG" --notes "拼多多 iOS 26 全局液态玻璃与原生玻璃底栏插件" || gh release upload "$TAG" PDDLiquidGlass.dylib --clobber
