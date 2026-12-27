@@ -109,7 +109,18 @@ static void xq_cyTabBarLayoutSubviews(UIView *self, SEL _cmd) {
 
 static void xq_kgoTabBarLayoutSubviews(UIView *self, SEL _cmd) {
     orig_kgoTabBarLayoutSubviews(self, _cmd);
-    if (![self isKindOfClass:[UITabBar class]]) {
+    if ([self isKindOfClass:[UITabBar class]]) {
+        for (UIView *sub in self.subviews) {
+            NSString *clsName = NSStringFromClass([sub class]);
+            if (![clsName hasPrefix:@"_UI"] &&
+                ![clsName hasPrefix:@"UITabBar"] &&
+                ![sub isKindOfClass:[UIVisualEffectView class]]) {
+                sub.hidden = YES;
+                sub.alpha = 0.0;
+                sub.userInteractionEnabled = NO;
+            }
+        }
+    } else {
         XQApplyGlassCapsuleToView(self);
     }
 }
