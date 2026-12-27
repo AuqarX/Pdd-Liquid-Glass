@@ -100,28 +100,45 @@ static void XQApplyGlassCapsuleToView(UIView *view) {
 #pragma mark - CYTabBar / KGOTabBar Hooks
 
 static void (*orig_cyTabBarLayoutSubviews)(id, SEL);
-static void (*orig_kgoTabBarLayoutSubviews)(id, SEL);
+static void (*orig_uiTabBarLayoutSubviews)(id, SEL);
+
+static BOOL XQWindowHasUITabBar(UIView *view) {
+    UIView *root = view.window ?: view.superview;
+    if (!root) return NO;
+    NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:root];
+    while (queue.count > 0) {
+        UIView *cur = queue.firstObject;
+        [queue removeObjectAtIndex:0];
+        if ([cur isKindOfClass:[UITabBar class]] && !cur.hidden && cur.alpha > 0.01) {
+            return YES;
+        }
+        [queue addObjectsFromArray:cur.subviews];
+    }
+    return NO;
+}
 
 static void xq_cyTabBarLayoutSubviews(UIView *self, SEL _cmd) {
     orig_cyTabBarLayoutSubviews(self, _cmd);
-    XQApplyGlassCapsuleToView(self);
-}
-
-static void xq_kgoTabBarLayoutSubviews(UIView *self, SEL _cmd) {
-    orig_kgoTabBarLayoutSubviews(self, _cmd);
-    if ([self isKindOfClass:[UITabBar class]]) {
-        for (UIView *sub in self.subviews) {
-            NSString *clsName = NSStringFromClass([sub class]);
-            if (![clsName hasPrefix:@"_UI"] &&
-                ![clsName hasPrefix:@"UITabBar"] &&
-                ![sub isKindOfClass:[UIVisualEffectView class]]) {
-                sub.hidden = YES;
-                sub.alpha = 0.0;
-                sub.userInteractionEnabled = NO;
-            }
-        }
+    if (XQWindowHasUITabBar(self)) {
+        self.hidden = YES;
+        self.alpha = 0.0;
+        self.userInteractionEnabled = NO;
     } else {
         XQApplyGlassCapsuleToView(self);
+    }
+}
+
+static void xq_uiTabBarLayoutSubviews(UIView *self, SEL _cmd) {
+    orig_uiTabBarLayoutSubviews(self, _cmd);
+    for (UIView *sub in self.subviews) {
+        NSString *clsName = NSStringFromClass([sub class]);
+        if (![clsName hasPrefix:@"_UI"] &&
+            ![clsName hasPrefix:@"UITabBar"] &&
+            ![sub isKindOfClass:[UIVisualEffectView class]]) {
+            sub.hidden = YES;
+            sub.alpha = 0.0;
+            sub.userInteractionEnabled = NO;
+        }
     }
 }
 
@@ -135,12 +152,12 @@ static void XQHookTabBars(void) {
         }
     }
 
-    Class kgoCls = objc_getClass("KGOTabBar");
-    if (kgoCls && (!cyCls || ![kgoCls isSubclassOfClass:cyCls])) {
-        Method m = class_getInstanceMethod(kgoCls, @selector(layoutSubviews));
+    Class uiTabBarCls = [UITabBar class];
+    if (uiTabBarCls) {
+        Method m = class_getInstanceMethod(uiTabBarCls, @selector(layoutSubviews));
         if (m) {
-            orig_kgoTabBarLayoutSubviews = (void (*)(id, SEL))method_getImplementation(m);
-            class_replaceMethod(kgoCls, @selector(layoutSubviews), (IMP)xq_kgoTabBarLayoutSubviews, method_getTypeEncoding(m));
+            orig_uiTabBarLayoutSubviews = (void (*)(id, SEL))method_getImplementation(m);
+            method_setImplementation(m, (IMP)xq_uiTabBarLayoutSubviews);
         }
     }
 
