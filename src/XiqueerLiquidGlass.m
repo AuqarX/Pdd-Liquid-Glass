@@ -109,14 +109,7 @@ static void xq_cyTabBarLayoutSubviews(UIView *self, SEL _cmd) {
 
 static void xq_kgoTabBarLayoutSubviews(UIView *self, SEL _cmd) {
     orig_kgoTabBarLayoutSubviews(self, _cmd);
-    if ([self isKindOfClass:[UITabBar class]]) {
-        UITabBar *tb = (UITabBar *)self;
-        tb.backgroundImage = [UIImage new];
-        tb.shadowImage = [UIImage new];
-        tb.barTintColor = nil;
-        tb.backgroundColor = [UIColor clearColor];
-        tb.translucent = YES;
-    } else {
+    if (![self isKindOfClass:[UITabBar class]]) {
         XQApplyGlassCapsuleToView(self);
     }
 }
