@@ -130,11 +130,33 @@ static void xq_cyTabBarLayoutSubviews(UIView *self, SEL _cmd) {
 
 static void xq_uiTabBarLayoutSubviews(UIView *self, SEL _cmd) {
     orig_uiTabBarLayoutSubviews(self, _cmd);
+    UITabBar *tb = (UITabBar *)self;
+    if (@available(iOS 15.0, *)) {
+        if (tb.standardAppearance.shadowColor != nil) {
+            UITabBarAppearance *app = [tb.standardAppearance copy];
+            app.shadowColor = nil;
+            app.shadowImage = nil;
+            tb.standardAppearance = app;
+        }
+        if (tb.scrollEdgeAppearance && tb.scrollEdgeAppearance.shadowColor != nil) {
+            UITabBarAppearance *app = [tb.scrollEdgeAppearance copy];
+            app.shadowColor = nil;
+            app.shadowImage = nil;
+            tb.scrollEdgeAppearance = app;
+        }
+    }
     for (UIView *sub in self.subviews) {
         NSString *clsName = NSStringFromClass([sub class]);
-        if (![clsName hasPrefix:@"_UI"] &&
-            ![clsName hasPrefix:@"UITabBar"] &&
-            ![sub isKindOfClass:[UIVisualEffectView class]]) {
+        if ([clsName hasPrefix:@"_UI"] ||
+            [clsName hasPrefix:@"_Tt"] ||
+            [clsName hasPrefix:@"UITabBar"] ||
+            [sub isKindOfClass:[UIVisualEffectView class]]) {
+            continue;
+        }
+        if ([sub isKindOfClass:[UIButton class]] ||
+            [clsName hasPrefix:@"CY"] ||
+            [clsName hasPrefix:@"KGO"] ||
+            [clsName hasPrefix:@"SC"]) {
             sub.hidden = YES;
             sub.alpha = 0.0;
             sub.userInteractionEnabled = NO;
