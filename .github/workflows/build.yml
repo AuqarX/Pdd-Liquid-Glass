@@ -39,3 +39,14 @@ jobs:
         run: |
           TAG="v0.1.0"
           gh release create "$TAG" PDDLiquidGlass.dylib --title "PDDLiquidGlass $TAG" --notes "拼多多 iOS 26 全局液态玻璃与原生玻璃底栏插件" || gh release upload "$TAG" PDDLiquidGlass.dylib --clobber
+      - name: Compile XiqueerLiquidGlass.dylib (arm64)
+        run: |
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          clang -dynamiclib -arch arm64 \
+            -isysroot "$SDK" \
+            -miphoneos-version-min=16.0 \
+            -fobjc-arc -O2 -Wall \
+            -install_name @executable_path/Frameworks/XiqueerLiquidGlass.dylib \
+            -framework Foundation -framework UIKit -framework CoreGraphics -framework QuartzCore \
+            -o XiqueerLiquidGlass.dylib \
+            src/XiqueerLiquidGlass.m
